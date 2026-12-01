@@ -187170,3 +187170,8 @@ captured_at_utc,volcano,sensor,kind,last_modified_utc,md5,size_bytes,png_path,om
 2026-12-01T09:21:25.667184+00:00,Chaiten,COMB,VRP,2026-12-01T09:15:38+00:00,70f53e9b45927feefca200d953edd8c8,103644,,grafico_ya_guardado_este_dia
 2026-12-01T09:21:26.010059+00:00,Chaiten,COMB,logVRP,2026-12-01T09:15:41+00:00,757eba24ae4632465b07b2ff4fc80b18,139102,,grafico_ya_guardado_este_dia
 2026-12-01T09:21:26.347528+00:00,Chaiten,COMB,Dist,2026-12-01T09:13:07+00:00,7bf31e576fcd7e055448f22c1ae57960,105583,,grafico_ya_guardado_este_dia
+2026-12-01T09:35:30.847487+00:00,Lascar,MODIS,Latest10NTI,2026-12-01T01:35:19+00:00,5fbc643f596c3a1199f2b6a835120491,89777,data/png/Lascar/20261201_013519_MODIS_Latest10NTI.png,
+2026-12-01T09:35:36.590309+00:00,Tupungatito,COMB,VRP,2026-12-01T09:16:23+00:00,e80d716feaa542e1cc4ed6dd8b45adb2,139511,,grafico_ya_guardado_este_dia
+2026-12-01T09:35:36.897558+00:00,Tupungatito,COMB,logVRP,2026-12-01T09:16:25+00:00,c3024c5853f04ab4e47a5545c504c4b9,168149,,grafico_ya_guardado_este_dia
+2026-12-01T09:35:37.179568+00:00,Tupungatito,COMB,Dist,2026-12-01T09:16:32+00:00,0f7e90bb677b5f5cf471c70c8ca9705a,131388,,grafico_ya_guardado_este_dia
+2026-12-01T09:35:52.096751+00:00,Chaiten,COMB,Dist,2026-12-01T09:15:49+00:00,df5f1891c9ca2855ec212c6a2654c5f4,105583,,grafico_ya_guardado_este_dia
