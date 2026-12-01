@@ -187042,3 +187042,10 @@ captured_at_utc,volcano,sensor,kind,last_modified_utc,md5,size_bytes,png_path,om
 2026-12-01T08:20:53.326598+00:00,Villarrica,COMB,VRP,2026-12-01T08:15:37+00:00,ae529284757ef9d3a125db27746e9d6e,104660,,grafico_ya_guardado_este_dia
 2026-12-01T08:20:53.578698+00:00,Villarrica,COMB,logVRP,2026-12-01T08:15:39+00:00,dded99d19facc0420320601cc359d4b9,136559,,grafico_ya_guardado_este_dia
 2026-12-01T08:20:53.823864+00:00,Villarrica,COMB,Dist,2026-12-01T08:15:46+00:00,e7a8ea509b2484f0c385965120148f7c,105572,,grafico_ya_guardado_este_dia
+2026-12-01T08:35:43.349845+00:00,Chaiten,VIIRS750,Latest10NTI,2026-12-01T08:16:59+00:00,13c8442472df51f5a1f9617988a1e598,221809,data/png/Chaiten/20261201_081659_VIIRS750_Latest10NTI.png,
+2026-12-01T08:35:41.811694+00:00,PuyehueCordonCaulle,COMB,VRP,2026-12-01T08:16:22+00:00,b19fda9ee92be8be66d0fe57df0ca6b0,128766,,grafico_ya_guardado_este_dia
+2026-12-01T08:35:42.122688+00:00,PuyehueCordonCaulle,COMB,logVRP,2026-12-01T08:16:24+00:00,b7712230c28fd68f016dcef386baf470,157010,,grafico_ya_guardado_este_dia
+2026-12-01T08:35:42.342264+00:00,PuyehueCordonCaulle,COMB,Dist,2026-12-01T08:16:31+00:00,34fb0af5c9199268e9ee23c616364e65,116334,,grafico_ya_guardado_este_dia
+2026-12-01T08:35:44.036262+00:00,Chaiten,COMB,VRP,2026-12-01T08:17:06+00:00,8c67d9989e4bc436493986533a4824db,103496,,grafico_ya_guardado_este_dia
+2026-12-01T08:35:44.259682+00:00,Chaiten,COMB,logVRP,2026-12-01T08:17:08+00:00,0b02f33b40454cad815cc05b29093edc,139136,,grafico_ya_guardado_este_dia
+2026-12-01T08:35:44.474084+00:00,Chaiten,COMB,Dist,2026-12-01T08:17:15+00:00,d3b5802eb5013bcc7ab6dd2b678a62dd,105366,,grafico_ya_guardado_este_dia
