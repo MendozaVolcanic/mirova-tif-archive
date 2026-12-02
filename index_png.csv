@@ -187905,3 +187905,4 @@ captured_at_utc,volcano,sensor,kind,last_modified_utc,md5,size_bytes,png_path,om
 2026-12-01T23:35:45.067628+00:00,Chaiten,COMB,VRP,2026-12-01T23:17:47+00:00,a373e993229a0aa5e4a1412585d32bdf,103920,,grafico_ya_guardado_este_dia
 2026-12-01T23:35:45.297130+00:00,Chaiten,COMB,logVRP,2026-12-01T23:17:49+00:00,3d567295c0585185d1567f43bb2bbc1c,139597,,grafico_ya_guardado_este_dia
 2026-12-01T23:35:45.521668+00:00,Chaiten,COMB,Dist,2026-12-01T23:17:55+00:00,e3d7a5c7696f9beef92da1836468c85a,105539,,grafico_ya_guardado_este_dia
+2026-12-02T05:15:35.324201+00:00,Lascar,MODIS,Latest10NTI,2026-12-01T21:10:58+00:00,522da3766267e0e4ec5b8df012a0d1aa,100475,data/png/Lascar/20261201_211058_MODIS_Latest10NTI.png,
