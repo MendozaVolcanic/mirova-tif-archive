@@ -192315,3 +192315,4 @@ captured_at_utc,volcano,sensor,kind,last_modified_utc,md5,size_bytes,png_path,om
 2026-12-08T01:05:51.512508+00:00,Chaiten,COMB,VRP,2026-12-08T00:51:03+00:00,0b322160f4dc114e7b0bf27dd5a84638,104236,,grafico_ya_guardado_este_dia
 2026-12-08T01:05:51.745891+00:00,Chaiten,COMB,logVRP,2026-12-08T00:51:05+00:00,818c9b1a937fdce8f93051756287e179,140068,,grafico_ya_guardado_este_dia
 2026-12-08T01:05:51.988620+00:00,Chaiten,COMB,Dist,2026-12-08T00:51:11+00:00,d08ca607a4dba50871cd0df1e970b076,105752,,grafico_ya_guardado_este_dia
+2026-12-08T05:50:29.925793+00:00,Isluga,VIIRS750,Latest10NTI,2026-12-07T21:49:19+00:00,7d37d181f106f04dea03da66ad1a434c,240760,data/png/Isluga/20261207_214919_VIIRS750_Latest10NTI.png,
