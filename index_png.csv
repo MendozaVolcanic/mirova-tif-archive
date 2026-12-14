@@ -197117,3 +197117,4 @@ captured_at_utc,volcano,sensor,kind,last_modified_utc,md5,size_bytes,png_path,om
 2026-12-14T05:41:43.053361+00:00,Chaiten,COMB,VRP,2026-12-13T23:01:44+00:00,b5bc6210a40990af990ebb7add0b4b03,103978,,grafico_ya_guardado_este_dia
 2026-12-14T05:41:43.377384+00:00,Chaiten,COMB,logVRP,2026-12-13T23:01:48+00:00,f292e96d87f43fc127b08c198de3579f,139348,,grafico_ya_guardado_este_dia
 2026-12-14T05:41:43.685627+00:00,Chaiten,COMB,Dist,2026-12-13T23:01:55+00:00,4bf3feb0d0e718e0a32c9bd3666cc40c,105311,,grafico_ya_guardado_este_dia
+2026-12-14T06:10:41.942635+00:00,PlanchonPeteroa,VIIRS750,Latest10NTI,2026-12-13T22:10:28+00:00,c5421702b385707315be54a0011e847c,238300,data/png/PlanchonPeteroa/20261213_221028_VIIRS750_Latest10NTI.png,
