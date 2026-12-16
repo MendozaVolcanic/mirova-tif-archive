@@ -198841,3 +198841,5 @@ captured_at_utc,volcano,sensor,kind,last_modified_utc,md5,size_bytes,png_path,om
 2026-12-16T01:20:46.123829+00:00,Villarrica,MODIS,Latest10NTI,2026-12-16T01:01:42+00:00,990ff6f3abe8cfb2ba2bd528f32b0d43,99822,,nti_cubierto_por_mosaico_guardado
 2026-12-16T01:20:48.956257+00:00,PuyehueCordonCaulle,MODIS,Latest10NTI,2026-12-16T01:02:17+00:00,844dd5cd0b8ef0e37209674a48f91f2b,100220,,nti_cubierto_por_mosaico_guardado
 2026-12-16T01:20:51.370986+00:00,Chaiten,MODIS,Latest10NTI,2026-12-16T01:02:53+00:00,383de04632d8766886fba7224e9d260b,97191,,nti_cubierto_por_mosaico_guardado
+2026-12-16T06:10:45.660049+00:00,Lascar,VIIRS750,Latest10NTI,2026-12-15T22:09:14+00:00,a1bd052a146aebfe333d463ec5b6fb56,232853,data/png/Lascar/20261215_220914_VIIRS750_Latest10NTI.png,
+2026-12-16T06:10:48.534518+00:00,Lastarria,VIIRS750,Latest10NTI,2026-12-15T22:10:32+00:00,afafe0ae7f8ab49dac043d8d11854f81,248517,data/png/Lastarria/20261215_221032_VIIRS750_Latest10NTI.png,
