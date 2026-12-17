@@ -199862,3 +199862,4 @@ captured_at_utc,volcano,sensor,kind,last_modified_utc,md5,size_bytes,png_path,om
 2026-12-17T05:50:58.709440+00:00,Chaiten,COMB,VRP,2026-12-16T23:13:17+00:00,b653a32c3e30630373719bdb545b8279,103783,,grafico_ya_guardado_este_dia
 2026-12-17T05:50:58.920682+00:00,Chaiten,COMB,logVRP,2026-12-16T23:13:21+00:00,65dfe36762ccd30c8fba6c28b66cfc55,138479,,grafico_ya_guardado_este_dia
 2026-12-17T05:50:59.135118+00:00,Chaiten,COMB,Dist,2026-12-16T23:13:30+00:00,cd3b9015646db523fca5a6c5a0bdf058,105396,,grafico_ya_guardado_este_dia
+2026-12-17T06:00:58.373507+00:00,Tupungatito,VIIRS750,Latest10NTI,2026-12-16T21:56:40+00:00,5a10dce9fdbbb471033cbb6dd05c2864,231699,data/png/Tupungatito/20261216_215640_VIIRS750_Latest10NTI.png,
