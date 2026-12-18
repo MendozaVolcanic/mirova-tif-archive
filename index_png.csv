@@ -200775,3 +200775,4 @@ captured_at_utc,volcano,sensor,kind,last_modified_utc,md5,size_bytes,png_path,om
 2026-12-18T08:35:59.329664+00:00,Chaiten,VIIRS750,logVRP,2026-12-18T08:24:04+00:00,a14cc9f4e497d64dcd93d3ecdd060992,93019,,grafico_ya_guardado_este_dia
 2026-12-18T08:35:59.581053+00:00,Chaiten,VIIRS750,Dist,2026-12-18T08:24:11+00:00,c9c45ed7a13bfba7bd3bad30c071135c,70721,,grafico_ya_guardado_este_dia
 2026-12-18T08:35:33.752727+00:00,Isluga,COMB,VRP,2026-12-18T08:27:04+00:00,671107395fe6bbf6577a55a57d7e8e45,140134,data/png/Isluga/20261218_083040_COMB_VRP.png,
+2026-12-18T08:50:41.874580+00:00,Tupungatito,MODIS,Latest10NTI,2026-12-18T00:49:18+00:00,c4f3e794c28653beae2e893000d49806,97081,data/png/Tupungatito/20261218_004918_MODIS_Latest10NTI.png,
