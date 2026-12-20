@@ -202925,3 +202925,4 @@ captured_at_utc,volcano,sensor,kind,last_modified_utc,md5,size_bytes,png_path,om
 2026-12-20T10:36:12.279747+00:00,Chaiten,VIIRS375,logVRP,2026-12-20T10:26:20+00:00,7979be2d2a013e05f838b8ae1521c3c8,136862,,grafico_ya_guardado_este_dia
 2026-12-20T10:36:12.601663+00:00,Chaiten,VIIRS375,Dist,2026-12-20T10:26:27+00:00,2e90d0b240a96f0ec99866eeaa1f1337,102007,,grafico_ya_guardado_este_dia
 2026-12-20T10:36:12.948738+00:00,Chaiten,VIIRS375,Latest10NTI,2026-12-20T10:26:35+00:00,b96fcc2583e68d80f02eda839d07a68a,392764,,nti_cubierto_por_mosaico_guardado
+2026-12-20T18:00:41.023349+00:00,Isluga,VIIRS750,Latest10NTI,2026-12-20T09:59:46+00:00,85d3a88f53712fe4dfef4f69a4448373,242368,data/png/Isluga/20261220_095946_VIIRS750_Latest10NTI.png,
