@@ -203686,3 +203686,7 @@ captured_at_utc,volcano,sensor,kind,last_modified_utc,md5,size_bytes,png_path,om
 2026-12-21T09:21:32.003994+00:00,Chaiten,COMB,VRP,2026-12-21T09:04:05+00:00,e3a2a365ec45a7e64cd8cd294b963e25,103353,,grafico_ya_guardado_este_dia
 2026-12-21T09:21:32.335370+00:00,Chaiten,COMB,logVRP,2026-12-21T09:04:08+00:00,37dec9895307b6e7a3861fa1d1b5c744,138106,,grafico_ya_guardado_este_dia
 2026-12-21T09:21:32.678189+00:00,Chaiten,COMB,Dist,2026-12-21T09:04:17+00:00,d1c9da5f474968993ccbcfcb13cdbc5c,104865,,grafico_ya_guardado_este_dia
+2026-12-21T09:35:43.130927+00:00,PuyehueCordonCaulle,MODIS,VRP,2026-12-21T09:31:16+00:00,7ef10a46c453be871daa4ca6e74fdb7d,57706,data/png/PuyehueCordonCaulle/20261221_093116_MODIS_VRP.png,
+2026-12-21T09:35:43.505773+00:00,PuyehueCordonCaulle,MODIS,logVRP,2026-12-21T09:31:18+00:00,4758eac15aeb344df52c6c75127ba44f,77976,data/png/PuyehueCordonCaulle/20261221_093118_MODIS_logVRP.png,
+2026-12-21T09:35:43.738012+00:00,PuyehueCordonCaulle,MODIS,Dist,2026-12-21T09:31:20+00:00,1efd1893e9d2440304c61aace1f23b46,58203,data/png/PuyehueCordonCaulle/20261221_093120_MODIS_Dist.png,
+2026-12-21T09:35:43.976308+00:00,PuyehueCordonCaulle,MODIS,Latest10NTI,2026-12-21T09:31:25+00:00,96fb2e2574f624d0278d9fbf3739d8a5,98753,data/png/PuyehueCordonCaulle/20261221_093125_MODIS_Latest10NTI.png,
