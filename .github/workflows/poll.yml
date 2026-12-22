@@ -134,14 +134,6 @@ jobs:
             python polling/poll.py --estado "$RUNNER_TEMP/ritmo/estado.json"
           fi
 
-      - name: Guardar el estado de las consultas
-        if: steps.ritmo.outputs.toca == 'true'
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: ${{ runner.temp }}/ritmo
-          key: ritmo-${{ github.run_id }}-${{ github.run_attempt }}
-
       - name: Commit + push if changes
         if: steps.ritmo.outputs.toca == 'true'
         run: |
@@ -188,6 +180,15 @@ jobs:
             echo "::error::Push a origin/main fallo tras 5 intentos. El commit local NO se publico y se pierde con el runner."
             exit 1
           fi
+
+      # Despues del push: si el push falla, la corrida siguiente vuelve a consultar en vez de esperar 30 min.
+      - name: Guardar el estado de las consultas
+        if: steps.ritmo.outputs.toca == 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/ritmo
+          key: ritmo-${{ github.run_id }}-${{ github.run_attempt }}
 
       # Una caida corta queda en verde con aviso; una de horas, en rojo para que alguien la vea.
       - name: Avisar si MIROVA lleva horas sin responder

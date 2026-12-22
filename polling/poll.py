@@ -376,11 +376,20 @@ class ServidorNoResponde(Exception):
 _fallas_seguidas = 0
 
 
+class Reintento(Retry):
+    """Respeta Retry-After hasta 60 s. Si piden más, se deja para la corrida siguiente en vez de dormir hasta el
+    límite del job y perder lo ya capturado."""
+
+    def get_retry_after(self, response):
+        espera = super().get_retry_after(response)
+        return None if espera is None else min(espera, 60)
+
+
 def crear_sesion() -> requests.Session:
     """Sesión identificada. Ante 429 o 5xx reintenta con espera creciente y respeta Retry-After."""
     s = requests.Session()
     s.headers.update({"User-Agent": USER_AGENT})
-    s.mount("https://", HTTPAdapter(max_retries=Retry(
+    s.mount("https://", HTTPAdapter(max_retries=Reintento(
         total=2, connect=1, read=0, backoff_factor=5, status_forcelist=(429, 500, 502, 503, 504),
         allowed_methods=("GET",), respect_retry_after_header=True, raise_on_status=False)))
     return s
@@ -757,9 +766,10 @@ def main() -> int:
         cambios = [h for h in map(_hora_fila, last_index.values()) if h]
         reviso_tif = ritmo.toca_tif(ritmo_previo, max(cambios, default=None), inicio)
         if not reviso_tif:
-            logging.info("GeoTIFF detenidos desde %s: se repasan una vez al día", max(cambios).date())
-            targets = []
-        for t in targets:
+            logging.info("GeoTIFF detenidos desde %s: sólo testigos hasta el repaso diario", max(cambios).date())
+        resto = targets
+        targets = ritmo.rotar(targets, inicio) if reviso_tif else ritmo.testigos(targets)
+        for t in targets:      # crece si un testigo cambió
             try:
                 row = process_target(t, session, last_index, args.dry_run)
             except ServidorNoResponde as e:
@@ -768,6 +778,10 @@ def main() -> int:
                 break
             if row is None:
                 continue
+            if not reviso_tif:
+                logging.info("un testigo cambió: se revisan todos los GeoTIFF")
+                reviso_tif = True
+                targets += [x for x in resto if x not in targets]
             prev = last_index.get((t.volcano, t.sensor))
             if prev and row.get("tif_path") == prev.get("tif_path"):
                 touched_tif.append(row)
@@ -787,7 +801,7 @@ def main() -> int:
         if args.sensor:
             png_targets = [t for t in png_targets if t.sensor == args.sensor]
         last_png_index, estado_png = load_png_index_y_estado()
-        for t in png_targets:
+        for t in ritmo.rotar(png_targets, inicio):
             try:
                 row = process_png_target(t, session, last_png_index, args.dry_run, estado_png)
             except ServidorNoResponde as e:

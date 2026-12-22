@@ -84,3 +84,40 @@ def test_servidor_caido_corta_la_corrida_y_cuenta_la_falla(repo):
 def test_la_sesion_dice_quien_es():
     ua = poll.crear_sesion().headers["User-Agent"]
     assert "github.com/MendozaVolcanic/mirova-tif-archive" in ua and "Mozilla" not in ua and "@" not in ua
+
+
+def test_un_testigo_que_cambia_reactiva_todos_los_tif(repo):
+    """GeoTIFF detenidos: 3 consultas por corrida. Si uno cambia, en ESA corrida se bajan todos los que cambiaron."""
+    import csv
+    tmp_path, srv, mp = repo
+    mp.setattr(poll, "load_targets", lambda: [poll.Target(v, s, "I04") for v in ("A", "B", "C") for s in ("VIIRS375", "MODIS")])
+    viejo = A - timedelta(days=60)
+    with (tmp_path / "index.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, poll.INDEX_HEADER)
+        w.writeheader()
+        w.writerows(dict.fromkeys(poll.INDEX_HEADER, "") | {"volcano": t.volcano, "sensor": t.sensor, "md5": "x",
+                    "last_modified_utc": viejo.isoformat()} for t in poll.load_targets())
+    for t in poll.load_targets():
+        srv.publicar(t.tif_url(), viejo, b"II*\x00viejo")
+    est = tmp_path / "e.json"
+    ritmo.guardar(est, {}, A - timedelta(hours=1), True, False)
+    mp.setattr(poll, "ahora_utc", lambda: A)
+    mp.setattr(sys, "argv", ["poll.py", "--skip-png", "--estado", str(est)])
+    assert poll.main() == 0 and len(srv.consultas) == 2          # un testigo por sensor
+    for t in poll.load_targets():
+        srv.publicar(t.tif_url(), A, b"II*\x00nuevo" + t.volcano.encode() + t.sensor.encode())
+    assert poll.main() == 0
+    assert len(list((tmp_path / "data" / "tif").rglob("*.tif"))) == 6
+
+
+def test_un_volcan_roto_no_tapa_a_los_demas():
+    lista = list(range(165))
+    inicios = {ritmo.rotar(lista, A + timedelta(minutes=30 * i))[0] for i in range(165)}
+    assert len(inicios) == 165 and sorted(ritmo.rotar(lista, A)) == lista
+
+
+def test_retry_after_tiene_tope_y_estado_raro_no_bota_la_corrida():
+    class R:
+        headers = {"Retry-After": "3600"}
+    assert poll.Reintento(total=1).get_retry_after(R()) == 60
+    assert ritmo.toca({"ultima": A.isoformat(), "fallos": "x"}, A + timedelta(hours=1))

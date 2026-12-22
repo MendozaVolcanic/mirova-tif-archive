@@ -39,20 +39,45 @@ def _hora(estado: dict, clave: str) -> datetime | None:
         return None
 
 
-def espera_min(fallos: int) -> int:
+def fallos(estado: dict) -> int:
+    try:
+        return max(0, int(estado.get("fallos") or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def rotar(lista: list, ahora: datetime) -> list:
+    """Cada corrida parte en otro punto: si las imágenes de un volcán fallan siempre y cortan la corrida, los demás
+    igual se consultan en las siguientes."""
+    if not lista:
+        return lista
+    k = int(ahora.timestamp() // (INTERVALO_MIN * 60)) * 17 % len(lista)
+    return lista[k:] + lista[:k]
+
+
+def testigos(targets: list) -> list:
+    """Un GeoTIFF por sensor. Se miran en cada corrida mientras están detenidos: si uno cambia, se revisan todos."""
+    vistos: dict = {}
+    for t in targets:
+        vistos.setdefault(t.sensor, t)
+    return list(vistos.values())
+
+
+def espera_min(n: int) -> int:
     """30 min; tras fallas seguidas, 60 y 120 (tope)."""
-    return min(INTERVALO_MIN * 2 ** max(0, fallos), ESPERA_MAX_MIN)
+    return min(INTERVALO_MIN * 2 ** min(max(0, n), 8), ESPERA_MAX_MIN)
 
 
 def toca(estado: dict, ahora: datetime) -> bool:
     ultima = _hora(estado, "ultima")
     if ultima is None or ultima > ahora:
         return True
-    return ahora - ultima >= timedelta(minutes=espera_min(int(estado.get("fallos") or 0)) - HOLGURA_MIN)
+    return ahora - ultima >= timedelta(minutes=espera_min(fallos(estado)) - HOLGURA_MIN)
 
 
 def toca_tif(estado: dict, ultimo_cambio: datetime | None, ahora: datetime) -> bool:
-    """Los GeoTIFF no cambian desde el 2026-09-22: basta un repaso al día. Si vuelven a cambiar, se siguen siempre."""
+    """Los GeoTIFF no cambian desde el 2026-09-22: basta un repaso completo al día,
+    más los testigos de cada corrida. Si vuelven a cambiar, se siguen siempre."""
     if ultimo_cambio is None or ahora - ultimo_cambio < TIF_ACTIVO:
         return True
     repaso = _hora(estado, "ultimo_tif")
@@ -60,7 +85,7 @@ def toca_tif(estado: dict, ultimo_cambio: datetime | None, ahora: datetime) -> b
 
 
 def guardar(ruta: Path, estado: dict, ahora: datetime, reviso_tif: bool, fallo: bool) -> dict:
-    nuevo = dict(estado, ultima=ahora.isoformat(), fallos=int(estado.get("fallos") or 0) + 1 if fallo else 0)
+    nuevo = dict(estado, ultima=ahora.isoformat(), fallos=fallos(estado) + 1 if fallo else 0)
     if reviso_tif and not fallo:
         nuevo["ultimo_tif"] = ahora.isoformat()
     ruta.parent.mkdir(parents=True, exist_ok=True)
