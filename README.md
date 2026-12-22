@@ -1,8 +1,12 @@
 # mirova-tif-archive
 
-Archivo histórico de **GeoTIFF + KMZ** scrapeados de
-[mirovaweb.it](https://www.mirovaweb.it/) cada 5 minutos para los
-**11 volcanes chilenos Tier A** monitoreados por MIROVA, en los 3 sensores
+> **Los archivos de este repositorio son de MIROVA**, Universidad de Turín, Italia ([mirovaweb.it](https://www.mirovaweb.it/)). No son un
+> producto nuestro. Se guardan para investigación, sin fines comerciales. Ver [Atribución y condiciones de uso](#atribución-y-condiciones-de-uso).
+>
+> *All files here belong to MIROVA, University of Turin. Kept for non-commercial research; see the terms below.*
+
+Archivo histórico de **GeoTIFF, KMZ e imágenes PNG** publicados por MIROVA para los
+**11 volcanes chilenos** que sigue, en los 3 sensores
 de infrarrojo medio (MIR):
 
 | Sensor   | Banda | URL pattern (`{V}` = nombre MIROVA)                                                |
@@ -62,42 +66,19 @@ Columnas del index:
 
 ## Cómo se actualiza
 
-1. **Trigger** (dos vías, conviven):
-   - **Schedule nativo de GitHub Actions** (`poll.yml`, `*/30 * * * *`), agregado
-     en **S103 (2026-06-07)** como respaldo durable. El trigger externo de abajo
-     murió silenciosamente el **2026-05-20** y el archivo quedó congelado ~18 días
-     sin que nadie lo notara (lo detectó la auditoría S103 de VRP Chile). El
-     schedule nativo no depende de ningún servicio externo. GitHub puede correrlo
-     tarde en picos, pero para validación R2 (TIF ±90 min de una detección) cada
-     ~30 min alcanza. **Caveat**: MIROVA *sobrescribe* sus TIF en cada pasada → el
-     polling solo captura hacia adelante; el histórico previo a una reactivación
-     es irrecuperable.
-   - **Trigger externo (opcional)**: [cron-job.org](https://cron-job.org/) cada 5
-     min hace `POST` a la GitHub API (más frecuente que el schedule nativo):
-     ```
-     POST https://api.github.com/repos/MendozaVolcanic/mirova-tif-archive/actions/workflows/poll.yml/dispatches
-     Authorization: Bearer <PAT>
-     {"ref":"main"}
-     ```
-     Esto evita la cola/latencia del cron interno de GitHub. Si se revive, ambos
-     triggers conviven (el `concurrency: poll` serializa las corridas solapadas).
-2. **Workflow `poll.yml`**: corre `polling/poll.py`, commit + push si hay
-   archivos nuevos.
-3. **`poll.py`**:
-   - HEAD request al TIF de cada combinación (11 vol × 3 sens = 33).
-   - Si `Last-Modified` cambió vs la última fila de `index.csv`:
-     - GET TIF + GET KMZ.
-     - MD5 del TIF; si igual al MD5 anterior → descarta (defensa contra
-       reescritura idempotente).
-     - Si MD5 distinto → guarda en `data/`, agrega fila a `index.csv`.
+Cada **30 minutos** (`polling/ritmo.py`), aunque el disparador externo llegue cada 5: las corridas de más terminan sin tocar el servidor de MIROVA.
 
-## Cuotas y mantenimiento
+- **Mosaicos `Latest10NTI`:** una consulta condicional por imagen. Si no cambió, MIROVA responde 304 y no se descarga nada.
+- **Gráficos acumulados** (`VRP`, `logVRP`, `Dist`): se guarda la primera versión del día UTC y no se pregunta más hasta el día siguiente.
+- **GeoTIFF:** no cambian desde el 2026-09-22. Se repasan todos una vez al día y uno por sensor cada 30 minutos; si uno cambia, se revisan todos.
+- **Cuidado con el servidor:** pausa entre consultas, espera creciente ante errores, corte de la corrida si no responde, e identificación del proyecto en cada consulta.
 
-- Volumen estimado: ~10-12 pasadas/día/volcán × 11 vol × ~70 KB promedio
-  ≈ **8 MB/día** = 240 MB/mes. Manageable en Git sin LFS.
-- Si en 12 meses crece >5 GB: migrar a Git LFS o partir por trimestre.
-- HEAD requests: 33 × 12/h × 24 h = 9500/día. Carga despreciable para
-  mirovaweb.it.
+| Consultas al día a mirovaweb.it | Antes (2026-12-21, 292 corridas) | Previsto |
+|---|---|---|
+| Total | unas 58.600 | unas 3.700 |
+
+El mosaico trae las 10 últimas pasadas. Con las 7.761 versiones publicadas desde el 2026-10-22, consultar cada 30 minutos no deja ninguna fuera.
+Los disparadores están en `.github/workflows/poll.yml` y `docs/CRON_JOB_SETUP.md`.
 
 ## Volcanes monitoreados
 
@@ -115,12 +96,21 @@ Columnas del index:
 | 357150    | PuyehueCordonCaulle  | Puyehue-Cordón Caulle |
 | 358041    | Chaiten              | Chaitén          |
 
-## Atribución
+## Atribución y condiciones de uso
 
-Datos fuente: **MIROVA — Middle Infrared Observations of Volcanic Activity**,
-Universidad de Turín, Italia. Contacto: diego.coppola@unito.it.
-[mirovaweb.it](https://www.mirovaweb.it/)
+**Fuente: MIROVA** (Middle InfraRed Observation of Volcanic Activity), Departamento de Ciencias de la Tierra, Universidad de Turín, Italia.
+Contacto: el que publica [su página de créditos](https://www.mirovaweb.it/NRT/credits.php).
 
-Este repo es un mirror del producto público de MIROVA con fines de
-investigación científica (replicación metodológica) en SERNAGEOMIN Chile.
-No redistribuye el servicio, ni interfiere con su operación.
+Según esa página («Use of Data», leída el 2026-12-22):
+
+- se puede copiar, compartir y citar **sin fines comerciales y con atribución a MIROVA**;
+- alterar, transformar o usar con fines comerciales requiere su permiso explícito.
+
+Quien use estos archivos debe cumplir esas condiciones: este repositorio no otorga ninguna licencia sobre ellos. Para uso científico, MIROVA pide citar una o más de estas referencias:
+
+- Coppola et al. (2016), [10.1144/SP426.5](https://doi.org/10.1144/SP426.5)
+- Coppola et al. (2020), [10.3389/feart.2019.00362](https://doi.org/10.3389/feart.2019.00362)
+- Massimetti et al. (2020), [10.3390/rs12050820](https://doi.org/10.3390/rs12050820)
+- Campus et al. (2022), [10.3390/s22051713](https://doi.org/10.3390/s22051713)
+
+Este archivo no está afiliado a MIROVA. Si MIROVA prefiere que algo no esté aquí, se retira: [abrir un issue](https://github.com/MendozaVolcanic/mirova-tif-archive/issues).

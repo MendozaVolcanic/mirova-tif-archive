@@ -1,8 +1,9 @@
 """
 poll.py — scrapea TIF + KMZ de mirovaweb.it cada vez que cambia Last-Modified.
 
-Diseñado para correr cada 5 minutos vía GitHub Actions disparado por
-cron-job.org. Idempotente: si nada cambió, exit 0 sin commit.
+Corre en GitHub Actions cada 30 min (ver ritmo.py). Cada archivo se pide con una sola
+consulta condicional (If-Modified-Since): si no cambió, MIROVA responde 304 sin contenido.
+Idempotente: si nada cambió, exit 0 sin commit.
 
 Output:
   - data/tif/{Volcano}/{YYYYMMDD_HHMMSS}_{sensor}.tif
@@ -25,13 +26,18 @@ import logging
 import os
 import re
 import sys
+import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from email.utils import parsedate_to_datetime
+from email.utils import format_datetime, parsedate_to_datetime
 from pathlib import Path
 
 import requests
 import yaml
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+import ritmo
 
 # ---------------------------------------------------------------------------
 # Config
@@ -47,6 +53,8 @@ DATA_PNG = REPO_ROOT / "data" / "png"
 BASE_URL = "https://www.mirovaweb.it/OUTPUTweb/MIROVA"
 VOLCANOMAP_URL = "https://www.mirovaweb.it/NRT/volcanoMap.php"
 HTTP_TIMEOUT = 30  # seconds
+PAUSA_S = 0.5            # entre consultas, para no llegar en ráfaga
+FALLAS_SEGUIDAS_MAX = 5  # el servidor no responde: se corta la corrida y la siguiente espera más
 
 # Acquisition timestamp regex for the volcanoMap.php page header.
 # MIROVA renders e.g. "<strong>Last Update:</strong> 09-May-2026 05:42:02 (11 hours ago)"
@@ -57,8 +65,8 @@ ACQ_RE = re.compile(
     r"Last Update:</strong>\s*(\d{2}-[A-Z][a-z]{2}-\d{4})\s+(\d{2}:\d{2}:\d{2})"
 )
 USER_AGENT = (
-    "mirova-tif-archive/1.0 (+https://github.com/MendozaVolcanic/mirova-tif-archive) "
-    "research mirror by SERNAGEOMIN Chile"
+    "mirova-tif-archive/1.1 (+https://github.com/MendozaVolcanic/mirova-tif-archive; "
+    "VRP Chile project, non-commercial research)"
 )
 
 INDEX_HEADER = [
@@ -211,6 +219,13 @@ def ahora_utc() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def grafico_del_dia_guardado(kind: str, estado: EstadoPng | None, ahora: datetime) -> bool:
+    """True si el gráfico acumulado de hoy ya se guardó: otra versión del mismo día se omitiría igual, así que
+    no se pregunta por ella hasta el día UTC siguiente."""
+    return (kind in GRAFICOS_UNO_POR_DIA and estado is not None and estado.ultimo_lm_guardado is not None
+            and estado.ultimo_lm_guardado.date() == ahora.date())
+
+
 def hay_que_rescatar(kind: str, last_row: dict, ahora: datetime) -> bool:
     """True si el mosaico NTI vigente se omitió y lleva NTI_SILENCIO_HORAS sin sucesor.
 
@@ -354,32 +369,77 @@ def append_png_index(rows: list[dict]) -> None:
         writer.writerows(rows)
 
 
-def head_last_modified(url: str, session: requests.Session) -> datetime | None:
-    """Returns Last-Modified as UTC datetime, or None on error/404."""
+class ServidorNoResponde(Exception):
+    """Varias consultas seguidas fallaron: insistir sólo cargaría más al servidor."""
+
+
+_fallas_seguidas = 0
+
+
+class Reintento(Retry):
+    """Respeta Retry-After hasta 60 s. Si piden más, se deja para la corrida siguiente en vez de dormir hasta el
+    límite del job y perder lo ya capturado."""
+
+    def get_retry_after(self, response):
+        espera = super().get_retry_after(response)
+        return None if espera is None else min(espera, 60)
+
+
+def crear_sesion() -> requests.Session:
+    """Sesión identificada. Ante 429 o 5xx reintenta con espera creciente y respeta Retry-After."""
+    s = requests.Session()
+    s.headers.update({"User-Agent": USER_AGENT})
+    s.mount("https://", HTTPAdapter(max_retries=Reintento(
+        total=2, connect=1, read=0, backoff_factor=5, status_forcelist=(429, 500, 502, 503, 504),
+        allowed_methods=("GET",), respect_retry_after_header=True, raise_on_status=False)))
+    return s
+
+
+def pedir(url: str, session: requests.Session, desde: datetime | None = None):
+    """GET con pausa previa. Con `desde`, condicional: 304 si no cambió. None si falla."""
+    global _fallas_seguidas
+    time.sleep(PAUSA_S)
+    cab = {"If-Modified-Since": format_datetime(desde.astimezone(timezone.utc), usegmt=True)} if desde else {}
     try:
-        r = session.head(url, timeout=HTTP_TIMEOUT, allow_redirects=True)
+        r = session.get(url, timeout=HTTP_TIMEOUT, headers=cab)
+        fallo = r.status_code == 429 or r.status_code >= 500
+        if r.status_code not in (200, 304):
+            logging.warning("GET %s -> %s", url, r.status_code)
     except requests.RequestException as e:
-        logging.warning("HEAD failed for %s: %s", url, e)
-        return None
-    if r.status_code != 200:
-        logging.info("HEAD %s -> %s", url, r.status_code)
-        return None
-    lm = r.headers.get("Last-Modified")
-    if not lm:
-        return None
-    return parsedate_to_datetime(lm).astimezone(timezone.utc)
+        logging.warning("GET falló para %s: %s", url, e)
+        r, fallo = None, True
+    _fallas_seguidas = _fallas_seguidas + 1 if fallo else 0
+    if _fallas_seguidas >= FALLAS_SEGUIDAS_MAX:
+        raise ServidorNoResponde(f"{_fallas_seguidas} consultas seguidas sin respuesta útil")
+    return r if r is not None and r.status_code in (200, 304) else None
+
+
+def consultar_archivo(url: str, session: requests.Session, desde: datetime | None = None
+                      ) -> tuple[datetime | None, bytes | None]:
+    """(Last-Modified, contenido) si hay versión nueva; (None, None) si no cambió o falló.
+
+    La hora y el contenido vienen de la MISMA respuesta: antes eran un HEAD y un GET, y MIROVA podía
+    reescribir la imagen entre los dos.
+    """
+    r = pedir(url, session, desde)
+    if r is None or r.status_code == 304 or not r.headers.get("Last-Modified"):
+        return None, None
+    lm = parsedate_to_datetime(r.headers["Last-Modified"]).astimezone(timezone.utc)
+    if desde is not None and lm == desde:
+        return None, None
+    return lm, r.content
 
 
 def fetch_binary(url: str, session: requests.Session) -> bytes | None:
+    r = pedir(url, session)
+    return None if r is None else r.content
+
+
+def _hora_fila(fila: dict | None) -> datetime | None:
     try:
-        r = session.get(url, timeout=HTTP_TIMEOUT)
-    except requests.RequestException as e:
-        logging.warning("GET failed for %s: %s", url, e)
+        return datetime.fromisoformat(fila["last_modified_utc"]) if fila else None
+    except ValueError:
         return None
-    if r.status_code != 200:
-        logging.info("GET %s -> %s", url, r.status_code)
-        return None
-    return r.content
 
 
 # Firma de los primeros bytes de cada formato, comprobada contra archivos reales del archivo
@@ -426,13 +486,9 @@ def fetch_acquisition_time(
     Returns None on failure. Treated as UTC (MIROVA is consistently UTC).
     """
     url = f"{VOLCANOMAP_URL}?volcano={volcano}&sensor={sensor}"
-    try:
-        r = session.get(url, timeout=HTTP_TIMEOUT)
-    except requests.RequestException as e:
-        logging.warning("acquisition fetch failed for %s/%s: %s", volcano, sensor, e)
-        return None
-    if r.status_code != 200:
-        logging.warning("acquisition fetch %s/%s -> %d", volcano, sensor, r.status_code)
+    r = pedir(url, session)
+    if r is None:
+        logging.warning("acquisition fetch failed for %s/%s", volcano, sensor)
         return None
     m = ACQ_RE.search(r.text)
     if not m:
@@ -458,14 +514,10 @@ def process_target(
     dry_run: bool,
 ) -> dict | None:
     key = (target.volcano, target.sensor)
-    last_modified = head_last_modified(target.tif_url(), session)
-    if last_modified is None:
-        return None
-
     last_row = last_index.get(key)
-    if last_row and last_row["last_modified_utc"] == last_modified.isoformat():
-        # Same Last-Modified as last capture — MIROVA hasn't pushed a new pass.
-        return None
+    last_modified, tif_bytes = consultar_archivo(target.tif_url(), session, _hora_fila(last_row))
+    if last_modified is None:
+        return None   # sin cambio desde la última captura, o la consulta falló
 
     logging.info(
         "[%s/%s] new pass detected (Last-Modified=%s, prev=%s)",
@@ -475,9 +527,6 @@ def process_target(
         last_row["last_modified_utc"] if last_row else "<none>",
     )
 
-    tif_bytes = fetch_binary(target.tif_url(), session)
-    if tif_bytes is None:
-        return None
     if not contenido_valido(tif_bytes, "tif"):
         # No se guarda y NO se devuelve fila: el índice queda con el Last-Modified anterior, así
         # que la próxima consulta vuelve a bajar el TIF, ya escrito entero por MIROVA.
@@ -597,20 +646,16 @@ def process_png_target(
 ) -> dict | None:
     """Fila a agregar al índice (versión guardada, re-touch u omitida), o None."""
     key = (target.volcano, target.sensor, target.kind)
-    last_modified = head_last_modified(target.url(), session)
+    last_row = last_index.get(key)
+    if grafico_del_dia_guardado(target.kind, (estado or {}).get(key), ahora_utc()):
+        return None
+    # El rescate necesita el contenido aunque no haya cambiado: consulta sin condición.
+    rescatable = bool(last_row) and hay_que_rescatar(target.kind, last_row, ahora_utc())
+    last_modified, png_bytes = consultar_archivo(
+        target.url(), session, None if rescatable else _hora_fila(last_row))
     if last_modified is None:
         return None
-
-    last_row = last_index.get(key)
-    rescate = False
-    if last_row and last_row["last_modified_utc"] == last_modified.isoformat():
-        if not hay_que_rescatar(target.kind, last_row, ahora_utc()):
-            return None
-        rescate = True
-
-    png_bytes = fetch_binary(target.url(), session)
-    if png_bytes is None:
-        return None
+    rescate = rescatable and last_row["last_modified_utc"] == last_modified.isoformat()
     if not contenido_valido(png_bytes, "png"):
         logging.warning(
             "[%s/%s/%s] PNG inválido (%d bytes); no se archiva, se reintenta en la próxima consulta",
@@ -692,12 +737,17 @@ def main() -> int:
     parser.add_argument("--sensor", help="filter to single sensor (MODIS/VIIRS750/VIIRS375/COMB)")
     parser.add_argument("--skip-tif", action="store_true", help="poll only PNGs (skip TIF/KMZ)")
     parser.add_argument("--skip-png", action="store_true", help="poll only TIF/KMZ (skip PNGs)")
+    parser.add_argument("--estado", type=Path, help="JSON con la última consulta y las fallas (ver ritmo.py)")
     args = parser.parse_args()
 
     setup_logging()
-
-    session = requests.Session()
-    session.headers.update({"User-Agent": USER_AGENT})
+    global _fallas_seguidas
+    _fallas_seguidas = 0
+    session = crear_sesion()
+    inicio = ahora_utc()
+    ritmo_previo = ritmo.leer(args.estado)
+    reviso_tif = False
+    caido = False
 
     new_rows_tif: list[dict] = []
     touched_tif: list[dict] = []
@@ -713,10 +763,25 @@ def main() -> int:
         if args.sensor:
             targets = [t for t in targets if t.sensor == args.sensor]
         last_index = load_index()
-        for t in targets:
-            row = process_target(t, session, last_index, args.dry_run)
+        cambios = [h for h in map(_hora_fila, last_index.values()) if h]
+        reviso_tif = ritmo.toca_tif(ritmo_previo, max(cambios, default=None), inicio)
+        if not reviso_tif:
+            logging.info("GeoTIFF detenidos desde %s: sólo testigos hasta el repaso diario", max(cambios).date())
+        resto = targets
+        targets = ritmo.rotar(targets, inicio) if reviso_tif else ritmo.testigos(targets)
+        for t in targets:      # crece si un testigo cambió
+            try:
+                row = process_target(t, session, last_index, args.dry_run)
+            except ServidorNoResponde as e:
+                logging.error("se corta la corrida: %s", e)
+                caido = True
+                break
             if row is None:
                 continue
+            if not reviso_tif:
+                logging.info("un testigo cambió: se revisan todos los GeoTIFF")
+                reviso_tif = True
+                targets += [x for x in resto if x not in targets]
             prev = last_index.get((t.volcano, t.sensor))
             if prev and row.get("tif_path") == prev.get("tif_path"):
                 touched_tif.append(row)
@@ -729,15 +794,20 @@ def main() -> int:
             append_index(new_rows_tif + touched_tif)
 
     # ---- PNG leg ----
-    if not args.skip_png:
+    if not args.skip_png and not caido:
         png_targets = load_png_targets()
         if args.volcano:
             png_targets = [t for t in png_targets if t.volcano == args.volcano]
         if args.sensor:
             png_targets = [t for t in png_targets if t.sensor == args.sensor]
         last_png_index, estado_png = load_png_index_y_estado()
-        for t in png_targets:
-            row = process_png_target(t, session, last_png_index, args.dry_run, estado_png)
+        for t in ritmo.rotar(png_targets, inicio):
+            try:
+                row = process_png_target(t, session, last_png_index, args.dry_run, estado_png)
+            except ServidorNoResponde as e:
+                logging.error("se corta la corrida: %s", e)
+                caido = True
+                break
             if row is None:
                 continue
             prev = last_png_index.get((t.volcano, t.sensor, t.kind))
@@ -750,13 +820,19 @@ def main() -> int:
         if not args.dry_run and (new_rows_png or touched_png or omitted_png):
             append_png_index(new_rows_png + omitted_png + touched_png)
 
+    if args.estado and not args.dry_run:
+        nuevo = ritmo.guardar(args.estado, ritmo_previo, inicio, reviso_tif, caido)
+        if caido:
+            # Verde con aviso las primeras veces; en rojo si dura horas, para que alguien lo vea.
+            print(f"::warning::MIROVA no responde ({nuevo['fallos']} corridas seguidas); "
+                  f"próxima consulta en {ritmo.espera_min(nuevo['fallos'])} min")
     total_new = len(new_rows_tif) + len(new_rows_png)
     total_touched = len(touched_tif) + len(touched_png) + len(omitted_png)
 
     if total_new == 0 and total_touched == 0:
         logging.info("no changes")
         print("STATUS: no_changes")
-        return 0
+        return 0   # el workflow pone en rojo una caída larga leyendo `fallos` del estado
 
     logging.info(
         "summary: tif=%d/%d png=%d/%d/%d (new/touched/omitted)",

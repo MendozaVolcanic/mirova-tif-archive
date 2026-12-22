@@ -49,9 +49,8 @@ def test_un_tif_vacio_no_se_guarda_ni_toca_el_indice(tmp_path, monkeypatch):
     monkeypatch.setattr(poll, "DATA_KMZ", tmp_path / "kmz")
     monkeypatch.setattr(poll, "REPO_ROOT", tmp_path)
     from datetime import datetime, timezone
-    monkeypatch.setattr(poll, "head_last_modified",
-                        lambda url, s: datetime(2026, 9, 13, 7, 46, 44, tzinfo=timezone.utc))
-    monkeypatch.setattr(poll, "fetch_binary", lambda url, s: b"")
+    monkeypatch.setattr(poll, "consultar_archivo",
+                        lambda url, s, desde=None: (datetime(2026, 9, 13, 7, 46, 44, tzinfo=timezone.utc), b""))
     monkeypatch.setattr(poll, "fetch_acquisition_time",
                         lambda v, se, s: datetime(2026, 9, 13, 5, 18, 1, tzinfo=timezone.utc))
     t = poll.Target(volcano="ChillanNevadosde", sensor="VIIRS375", band="I04")

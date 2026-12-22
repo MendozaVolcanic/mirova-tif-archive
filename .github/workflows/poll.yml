@@ -10,6 +10,10 @@ name: Poll MIROVA TIF/KMZ
 #    NOTA: MIROVA SOBRESCRIBE sus TIF en cada pasada -> el polling solo captura
 #    hacia adelante; el historico previo a la reactivacion es irrecuperable.
 #  - workflow_dispatch: corrida manual / trigger externo (cron-job.org).
+#
+# S232 (2026-12-22): el disparador llega cada 5 min, pero a MIROVA se le consulta cada 30
+# (polling/ritmo.py, paso "Ver si toca consultar"). Las demas corridas terminan ahi, sin
+# tocar su servidor. Para consultar ya: Run workflow con forzar = true.
 # A43: key quoteada como "on" para evitar el "Norway problem" de YAML 1.1.
 "on":
   schedule:
@@ -18,6 +22,10 @@ name: Poll MIROVA TIF/KMZ
     inputs:
       dry_run:
         description: "Dry run (no file writes)"
+        required: false
+        default: "false"
+      forzar:
+        description: "Consultar aunque no hayan pasado 30 min"
         required: false
         default: "false"
 
@@ -56,6 +64,30 @@ jobs:
     # por margen, porque los runners vienen mas lentos desde fines de agosto.
     timeout-minutes: 25
     steps:
+      - name: Checkout minimo (solo polling/)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: polling
+
+      # Sin cache (perdida o servicio caido) se consulta igual: perder una captura es peor.
+      - name: Restaurar el estado de las consultas
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/ritmo
+          key: ritmo-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ritmo-
+
+      - name: Ver si toca consultar
+        id: ritmo
+        run: |
+          if [ "${{ github.event.inputs.forzar }}" = "true" ]; then
+            echo "toca=true" | tee -a "$GITHUB_OUTPUT"
+          else
+            python3 polling/ritmo.py "$RUNNER_TEMP/ritmo/estado.json" | tee -a "$GITHUB_OUTPUT"
+          fi
+
       # S173 (2026-11-05) - CHECKOUT PARCIAL, sin data/. El repo pesa 21 GB y el
       # runner trae ~14 GB libres: desde el 2026-11-02 el checkout completo llenaba
       # el disco ("No space left on device", 22 fallas) o pasaba los 25 min (93
@@ -66,6 +98,7 @@ jobs:
       # blobs de estas rutas. Limite conocido: el aviso COLLISION de poll.py (archivo
       # con el mismo nombre ya existente) deja de verse, porque data/ no esta.
       - name: Checkout
+        if: steps.ritmo.outputs.toca == 'true'
         uses: actions/checkout@v4
         with:
           # Need full history-less but with auth so we can push.
@@ -80,6 +113,7 @@ jobs:
             /index_png.csv
 
       - name: Set up Python
+        if: steps.ritmo.outputs.toca == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -87,18 +121,21 @@ jobs:
           cache-dependency-path: polling/requirements.txt
 
       - name: Install deps
+        if: steps.ritmo.outputs.toca == 'true'
         run: pip install -r polling/requirements.txt
 
       - name: Run polling
         id: poll
+        if: steps.ritmo.outputs.toca == 'true'
         run: |
           if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
             python polling/poll.py --dry-run
           else
-            python polling/poll.py
+            python polling/poll.py --estado "$RUNNER_TEMP/ritmo/estado.json"
           fi
 
       - name: Commit + push if changes
+        if: steps.ritmo.outputs.toca == 'true'
         run: |
           git config user.name "mirova-tif-bot"
           git config user.email "mirova-tif-bot@users.noreply.github.com"
@@ -142,4 +179,22 @@ jobs:
           if [ "$pushed" -ne 1 ]; then
             echo "::error::Push a origin/main fallo tras 5 intentos. El commit local NO se publico y se pierde con el runner."
             exit 1
+          fi
+
+      # Despues del push: si el push falla, la corrida siguiente vuelve a consultar en vez de esperar 30 min.
+      - name: Guardar el estado de las consultas
+        if: steps.ritmo.outputs.toca == 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/ritmo
+          key: ritmo-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # Una caida corta queda en verde con aviso; una de horas, en rojo para que alguien la vea.
+      - name: Avisar si MIROVA lleva horas sin responder
+        if: steps.ritmo.outputs.toca == 'true' && github.event.inputs.dry_run != 'true'
+        run: |
+          F=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('fallos', 0))" "$RUNNER_TEMP/ritmo/estado.json")
+          if [ "$F" -ge 4 ]; then
+            echo "::error::MIROVA no responde hace $F corridas seguidas"; exit 1
           fi

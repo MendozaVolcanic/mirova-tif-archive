@@ -1,5 +1,8 @@
 # Setup cron-job.org → GitHub Actions
 
+> **Desde el 2026-12-22** a MIROVA se le consulta cada 30 minutos aunque este disparador llegue cada 5 (`polling/ritmo.py`).
+> No hace falta cambiarlo. Si se quiere ahorrar corridas: en cron-job.org, editar `mirova-tif-archive poll`, Schedule, cada 30 minutos.
+
 Patrón: cron-job.org cada 5 min hace `POST` al endpoint
 `workflow_dispatch` de la GitHub API. Esto evita la cola interna de
 schedules de GitHub Actions y dispara el workflow on-demand.

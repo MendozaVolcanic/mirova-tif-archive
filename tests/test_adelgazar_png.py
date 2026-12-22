@@ -45,20 +45,24 @@ class ServidorFalso:
     def __init__(self):
         self.archivos = {}  # url -> (last_modified, bytes)
         self.headers = {}
+        self.consultas = []
 
     def publicar(self, url, lm, data):
         self.archivos[url] = (lm, data)
 
-    def head(self, url, timeout=None, allow_redirects=True):
-        if url not in self.archivos:
-            return _Resp(404)
-        lm, _ = self.archivos[url]
-        return _Resp(200, {"Last-Modified": format_datetime(lm, usegmt=True)})
+    def mount(self, prefijo, adaptador):
+        pass
 
-    def get(self, url, timeout=None):
+    def get(self, url, timeout=None, headers=None):
+        """Como MIROVA (comprobado el 2026-12-22): con If-Modified-Since y sin cambios, 304 sin contenido."""
+        self.consultas.append(url)
         if url not in self.archivos:
             return _Resp(404)
-        return _Resp(200, content=self.archivos[url][1])
+        lm, data = self.archivos[url]
+        fecha = format_datetime(lm.replace(microsecond=0), usegmt=True)
+        if (headers or {}).get("If-Modified-Since") == fecha:
+            return _Resp(304)
+        return _Resp(200, {"Last-Modified": fecha}, data)
 
 
 @pytest.fixture
@@ -79,6 +83,7 @@ def repo(tmp_path, monkeypatch):
     monkeypatch.setattr(poll, "DATA_PNG", tmp_path / "data" / "png")
     srv = ServidorFalso()
     monkeypatch.setattr(poll.requests, "Session", lambda: srv)
+    monkeypatch.setattr(poll, "PAUSA_S", 0)
     return tmp_path, srv, monkeypatch
 
 
@@ -219,7 +224,7 @@ def test_nti_modis_ritmo_lento_tambien_cubre(repo):
     ("VIIRS375", ["VRP", "logVRP", "Dist"]),
     ("COMB", ["VRP", "logVRP", "Dist"]),
 ])
-def test_graficos_uno_por_dia_y_el_indice_registra_lo_omitido(repo, sensor, kinds):
+def test_graficos_uno_por_dia_y_una_consulta_por_dia(repo, sensor, kinds):
     tmp_path, srv, mp = repo
     horas = [0.7, 3.1, 5.9, 9.4, 17.2, 20.8, 23.9]
     n = 0
@@ -229,20 +234,16 @@ def test_graficos_uno_por_dia_y_el_indice_registra_lo_omitido(repo, sensor, kind
             n += 1
             for k in kinds:
                 srv.publicar(url(sensor, k), lm, SIG + json.dumps({"k": k, "n": n}).encode())
-            consultar(mp, sensor)
+            consultar(mp, sensor, ahora=lm + timedelta(minutes=5))
     filas = filas_indice(tmp_path)
     for k in kinds:
         archivos = guardados(tmp_path, sensor, k)
         dias = [f.name[:8] for f in archivos]
         assert len(archivos) == 3 and len(set(dias)) == 3, dias
         mias = [r for r in filas if r["sensor"] == sensor and r["kind"] == k]
-        # una fila por versión publicada: lo omitido queda registrado, no desaparece
-        assert len(mias) == 3 * len(horas)
-        omitidas = [r for r in mias if r.get("omitido")]
-        assert len(omitidas) == 3 * len(horas) - 3
-        assert all(r["png_path"] == "" for r in omitidas)
-        assert all(r["md5"] and r["last_modified_utc"] for r in omitidas)
-        assert all(not r.get("omitido") and r["png_path"] for r in mias if r not in omitidas)
+        # S232: guardada la versión del día, no se pregunta más por ese gráfico hasta el día siguiente
+        assert len(mias) == 3 and all(r["png_path"] and not r["omitido"] for r in mias)
+        assert srv.consultas.count(url(sensor, k)) == 3
 
 
 def test_version_omitida_no_se_vuelve_a_bajar_si_no_cambia(repo):
