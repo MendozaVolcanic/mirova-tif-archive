@@ -204770,3 +204770,11 @@ captured_at_utc,volcano,sensor,kind,last_modified_utc,md5,size_bytes,png_path,om
 2026-12-22T23:05:57.262246+00:00,Copahue,VIIRS750,Latest10NTI,2026-12-22T22:38:29+00:00,954f6be6c6b706483057a5b7e8dba671,240765,,nti_cubierto_por_mosaico_guardado
 2026-12-22T23:05:58.084138+00:00,Copahue,VIIRS375,Latest10NTI,2026-12-22T22:20:06+00:00,785faa2d9fd8ea6547c085ddd380ec39,385287,,nti_cubierto_por_mosaico_guardado
 2026-12-22T23:05:59.566028+00:00,Llaima,VIIRS750,Latest10NTI,2026-12-22T22:39:26+00:00,2e1607bf27161042fafad469a77c1924,257222,,nti_cubierto_por_mosaico_guardado
+2026-12-22T23:35:38.455804+00:00,Isluga,MODIS,Latest10NTI,2026-12-22T23:01:55+00:00,53f59ba7f6a140e420154920672f6320,98379,data/png/Isluga/20261222_230155_MODIS_Latest10NTI.png,
+2026-12-22T23:35:34.742525+00:00,PuyehueCordonCaulle,VIIRS750,Latest10NTI,2026-12-22T23:29:42+00:00,8fec66e68908f6f9ef7616085c46ac3d,227469,,nti_cubierto_por_mosaico_guardado
+2026-12-22T23:35:37.020503+00:00,Chaiten,VIIRS750,Latest10NTI,2026-12-22T23:30:37+00:00,9648e19611fe476b0bf01304253f3ebb,251581,,nti_cubierto_por_mosaico_guardado
+2026-12-22T23:35:46.882336+00:00,PlanchonPeteroa,VIIRS750,Latest10NTI,2026-12-22T23:25:10+00:00,0defef8eddcea31f06136876c9f7209e,239525,,nti_cubierto_por_mosaico_guardado
+2026-12-22T23:35:49.206429+00:00,ChillanNevadosde,VIIRS750,Latest10NTI,2026-12-22T23:26:07+00:00,278f4bd240b81d1963fcc3a05e25bd04,240984,,nti_cubierto_por_mosaico_guardado
+2026-12-22T23:35:51.466892+00:00,Copahue,VIIRS750,Latest10NTI,2026-12-22T23:27:02+00:00,5ccbe06c76f3a529651ae8e9d0d4ca37,241505,,nti_cubierto_por_mosaico_guardado
+2026-12-22T23:35:53.725238+00:00,Llaima,VIIRS750,Latest10NTI,2026-12-22T23:27:57+00:00,8038df4465f15b4d1120f3b62effbdcc,262954,,nti_cubierto_por_mosaico_guardado
+2026-12-22T23:35:55.882556+00:00,Villarrica,VIIRS750,Latest10NTI,2026-12-22T23:28:50+00:00,33bef98362cebd82346403d462b7eaad,241302,,nti_cubierto_por_mosaico_guardado
