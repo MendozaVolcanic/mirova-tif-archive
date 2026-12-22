@@ -204356,3 +204356,4 @@ captured_at_utc,volcano,sensor,kind,last_modified_utc,md5,size_bytes,png_path,om
 2026-12-22T08:21:09.475219+00:00,PlanchonPeteroa,VIIRS375,VRP,2026-12-22T08:18:21+00:00,093a2059b80f371c239665782048009e,104153,,grafico_ya_guardado_este_dia
 2026-12-22T08:21:09.821428+00:00,PlanchonPeteroa,VIIRS375,logVRP,2026-12-22T08:18:25+00:00,11fb0373549c106d6c5fcb23c1f5f331,138107,,grafico_ya_guardado_este_dia
 2026-12-22T08:21:10.159567+00:00,PlanchonPeteroa,VIIRS375,Dist,2026-12-22T08:18:33+00:00,d2762f770415361b079a690fb1ee424a,98606,,grafico_ya_guardado_este_dia
+2026-12-22T08:26:02.363608+00:00,Copahue,VIIRS375,Latest10NTI,2026-12-22T00:21:59+00:00,2c12b850e251a4030ae7cd4fbde2f7cc,357904,data/png/Copahue/20261222_002159_VIIRS375_Latest10NTI.png,
