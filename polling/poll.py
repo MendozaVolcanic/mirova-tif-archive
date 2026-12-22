@@ -374,6 +374,7 @@ class ServidorNoResponde(Exception):
 
 
 _fallas_seguidas = 0
+_consultas = {"n": 0, "bytes": 0}   # para medir en el log cuánto le pedimos a MIROVA (sin contar reintentos)
 
 
 class Reintento(Retry):
@@ -399,9 +400,11 @@ def pedir(url: str, session: requests.Session, desde: datetime | None = None):
     """GET con pausa previa. Con `desde`, condicional: 304 si no cambió. None si falla."""
     global _fallas_seguidas
     time.sleep(PAUSA_S)
+    _consultas["n"] += 1
     cab = {"If-Modified-Since": format_datetime(desde.astimezone(timezone.utc), usegmt=True)} if desde else {}
     try:
         r = session.get(url, timeout=HTTP_TIMEOUT, headers=cab)
+        _consultas["bytes"] += len(r.content)
         fallo = r.status_code == 429 or r.status_code >= 500
         if r.status_code not in (200, 304):
             logging.warning("GET %s -> %s", url, r.status_code)
@@ -826,6 +829,7 @@ def main() -> int:
             # Verde con aviso las primeras veces; en rojo si dura horas, para que alguien lo vea.
             print(f"::warning::MIROVA no responde ({nuevo['fallos']} corridas seguidas); "
                   f"próxima consulta en {ritmo.espera_min(nuevo['fallos'])} min")
+    print(f"CONSULTAS n={_consultas['n']} bytes={_consultas['bytes']}")
     total_new = len(new_rows_tif) + len(new_rows_png)
     total_touched = len(touched_tif) + len(touched_png) + len(omitted_png)
 
