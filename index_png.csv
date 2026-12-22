@@ -204335,3 +204335,4 @@ captured_at_utc,volcano,sensor,kind,last_modified_utc,md5,size_bytes,png_path,om
 2026-12-22T07:21:19.839718+00:00,PuyehueCordonCaulle,VIIRS750,logVRP,2026-12-22T07:11:07+00:00,c9e2d35b50707b3f968cc2c4e1e40945,93489,,grafico_ya_guardado_este_dia
 2026-12-22T07:21:20.365016+00:00,PuyehueCordonCaulle,VIIRS750,Dist,2026-12-22T07:11:13+00:00,ee088c878858debfbbc7aea319c6242e,73292,,grafico_ya_guardado_este_dia
 2026-12-22T07:21:20.710672+00:00,PuyehueCordonCaulle,VIIRS750,Latest10NTI,2026-12-22T07:11:22+00:00,dc363bac3f7787374a2516223be0ee21,236260,,nti_cubierto_por_mosaico_guardado
+2026-12-22T08:05:47.860632+00:00,Isluga,VIIRS375,Latest10NTI,2026-12-22T00:04:43+00:00,5f558461bd858776ca8f983c40238501,405565,data/png/Isluga/20261222_000443_VIIRS375_Latest10NTI.png,
