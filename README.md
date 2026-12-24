@@ -73,9 +73,9 @@ Cada **30 minutos** (`polling/ritmo.py`), aunque el disparador externo llegue ca
 - **GeoTIFF:** no cambian desde el 2026-09-22. Se repasan todos una vez al día y uno por sensor cada 30 minutos; si uno cambia, se revisan todos.
 - **Cuidado con el servidor:** pausa entre consultas, espera creciente ante errores, corte de la corrida si no responde, e identificación del proyecto en cada consulta.
 
-| Consultas al día a mirovaweb.it | Antes (2026-12-21, 292 corridas) | Previsto |
+| Consultas al día a mirovaweb.it | Antes (2026-12-21, 292 corridas) | Ahora (medido el 2026-12-23, 292 corridas) |
 |---|---|---|
-| Total | unas 58.600 | unas 3.700 |
+| Total | unas 58.600 | 3.459 |
 
 El mosaico trae las 10 últimas pasadas. Con las 7.761 versiones publicadas desde el 2026-10-22, consultar cada 30 minutos no deja ninguna fuera.
 Los disparadores están en `.github/workflows/poll.yml` y `docs/CRON_JOB_SETUP.md`.
