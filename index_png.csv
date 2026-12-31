@@ -208255,3 +208255,4 @@ captured_at_utc,volcano,sensor,kind,last_modified_utc,md5,size_bytes,png_path,om
 2026-12-31T07:46:30.937138+00:00,PuyehueCordonCaulle,VIIRS375,Latest10NTI,2026-12-31T07:12:26+00:00,1681a141535a2418b8b04761a224176c,386765,,nti_cubierto_por_mosaico_guardado
 2026-12-31T07:46:32.442853+00:00,Chaiten,VIIRS750,Latest10NTI,2026-12-31T07:11:11+00:00,247a166ab0c0ab688bd10e07ab244fb3,252101,,nti_cubierto_por_mosaico_guardado
 2026-12-31T07:46:33.297329+00:00,Chaiten,VIIRS375,Latest10NTI,2026-12-31T07:13:00+00:00,02a63b1d2827357e95e3ece9fef5ecdc,417361,,nti_cubierto_por_mosaico_guardado
+2026-12-31T08:45:34.096396+00:00,Tupungatito,MODIS,Latest10NTI,2026-12-31T00:37:27+00:00,360fcc888c8e69d3310a6f28bbfdf293,100796,data/png/Tupungatito/20261231_003727_MODIS_Latest10NTI.png,
